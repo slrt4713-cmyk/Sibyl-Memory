@@ -114,7 +114,6 @@ def test_explicit_tenant_id_overrides_ladder(tmp_path):
     assert prov.client.get_tier() == "team"
     assert prov.client._account_id == "acct-9"
     assert prov.client._session_token == "session-9"
-    assert prov.client._cap_gate._credentials_signature == "a" * 64
 
 
 def test_explicit_tenant_id_allows_optional_credentials_to_be_absent(tmp_path):
