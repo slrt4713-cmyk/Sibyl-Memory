@@ -56,6 +56,7 @@ def _capsules(a: SibylAdapter) -> list[dict]:
 # 23 ------------------------------------------------------------------------
 
 def test_23_prompt_block_coaching_and_the_one_pro_line(entitled_test_home, test_signer, tmp_path):
+    SK.install(Path.home())
     free = _adapter(tmp_path).system_prompt_block()
     assert "~/.sibyl-memory/skills/SAVE.md" in free and "~/.sibyl-memory/skills/DEBLOAT.md" in free
     assert "sibyl_remember" in free and "automatic save is on Pro" in free
@@ -70,6 +71,18 @@ def test_23_prompt_block_coaching_and_the_one_pro_line(entitled_test_home, test_
     assert "headless mode whenever a Sibyl Memory note asks for it" in diff[0][1]
     assert "Sibyl records a session capsule anyway" in diff[0][1]
 
+
+
+def test_23b_no_procedure_file_is_named_when_none_is_installed(entitled_test_home, test_signer, tmp_path):
+    # A hosted Hermes agent (2026-12-21) read the missing SAVE.md at the start
+    # of every conversation: about 150 failed reads a week on 8 instances.
+    assert not (Path.home() / ".sibyl-memory" / "skills" / "SAVE.md").exists()
+    for tier in ("free", "pro"):
+        if tier == "pro":
+            write_entitlement(entitled_test_home, test_signer.mint(tier="pro", cap=None, src="pro"))
+        block = _adapter(tmp_path, tier).system_prompt_block()
+        assert "SAVE.md" not in block and "DEBLOAT.md" not in block
+        assert "sibyl_remember" in block and "# Saving" in block
 
 # 24 ------------------------------------------------------------------------
 

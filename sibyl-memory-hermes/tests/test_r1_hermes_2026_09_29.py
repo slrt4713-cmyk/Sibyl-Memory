@@ -58,6 +58,8 @@ def _save_lines(a: SibylAdapter, n: int = 3) -> list[str]:
 
 def test_turns_count_active_time_and_prefetch_asks_on_pro(entitled_test_home, test_signer, tmp_path):
     write_entitlement(entitled_test_home, test_signer.mint(tier="pro", cap=None, src="pro"))
+    from sibyl_memory_client import skills as SK
+    SK.install(Path.home())
     a = _adapter(tmp_path)
     n = a._notices
     a.sync_turn("hello", "hi there")
@@ -100,3 +102,17 @@ def test_shutdown_runs_the_learner_on_pro_only(entitled_test_home, test_signer, 
     b = _adapter(tmp_path, "r1-pro")
     b.shutdown()
     assert len(calls) == 1
+
+
+def test_pro_save_note_is_dropped_without_the_procedure_file(entitled_test_home, test_signer, tmp_path):
+    # The note says "follow ~/.sibyl-memory/skills/SAVE.md": not on a host
+    # where that file was never installed.
+    write_entitlement(entitled_test_home, test_signer.mint(tier="pro", cap=None, src="pro"))
+    assert not (Path.home() / ".sibyl-memory" / "skills" / "SAVE.md").exists()
+    a = _adapter(tmp_path)
+    n = a._notices
+    a.sync_turn("hello", "hi there")
+    _bump(a, 2)
+    n._active += 3601
+    assert not _save_lines(a)
+    a.shutdown()
