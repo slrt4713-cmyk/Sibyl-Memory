@@ -604,9 +604,9 @@ class SibylAdapter(MemoryProvider):
             line = n.next_notice(client, home=Path.home(), cwd=Path(os.getcwd()))
         except Exception:
             return None
-        if line and "skills/SAVE.md" in line and not self._procedure_installed("SAVE.md"):
-            # A save note points at the procedure file; without it the agent
-            # would only try to read a missing file.
+        if line and "skills/SAVE.md" in line:
+            # A save note points at the procedure file the agent cannot read
+            # (see _procedures_block); the session capsule is written anyway.
             return None
         if line:
             logger.info("Sibyl memory: %s", line)
@@ -779,31 +779,15 @@ class SibylAdapter(MemoryProvider):
         )
 
     @staticmethod
-    def _procedure_installed(name: str) -> bool:
-        return (Path.home() / ".sibyl-memory" / "skills" / name).is_file()
-
-    def _procedures_block(self) -> str:
-        """The save and debloat lines name a procedure file only when it is
-        installed: a hosted agent without ~/.sibyl-memory/skills/ read a
-        missing SAVE.md at the start of every conversation."""
-        if not self._procedure_installed("SAVE.md"):
-            return ("# Saving\n"
-                    "- Store what is worth keeping with sibyl_remember as you go; "
-                    "Sibyl keeps the conversation itself.")
-        return (
-            "# Saving and trimming\n"
-            "- Save after important work, before ending a session, or when Sibyl asks: follow "
-            "~/.sibyl-memory/skills/SAVE.md using the tools above (sibyl_remember, sibyl_search, "
-            "sibyl_recall, sibyl_list).\n"
-            + ("- On this plan, run the save procedure yourself at natural end points without "
-               "asking, and in headless mode whenever a Sibyl Memory note asks for it (by default "
-               "about every hour of active work); Sibyl records a session capsule anyway.\n"
-               if self._pro() else
-               "- Offer to save when a block of work ends; automatic save is on Pro.\n")
-            + ("- To measure or trim the instruction files loaded every start, follow "
-               "~/.sibyl-memory/skills/DEBLOAT.md."
-               if self._procedure_installed("DEBLOAT.md") else "").rstrip("\n")
-        ).rstrip("\n")
+    def _procedures_block() -> str:
+        """No procedure file is named here. Hermes file tools expand ~ to the
+        tool sandbox home, not the gateway's: the agent read a missing
+        ~/.sibyl-memory/skills/SAVE.md at the start of every conversation
+        (about 150 failed reads a week on 8 client instances, 2026-12-21).
+        Turns reach Sibyl through sync_turn; facts go through sibyl_remember."""
+        return ("# Saving\n"
+                "- Store what is worth keeping with sibyl_remember as you go; "
+                "Sibyl keeps the conversation itself.")
 
     def prefetch(self, query: str, *, session_id: str = "") -> str:
         if not self._sibyl or not query or len(query.strip()) < _MIN_QUERY_LEN:
